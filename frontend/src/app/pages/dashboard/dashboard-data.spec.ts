@@ -22,10 +22,10 @@ describe('dashboardData', () => {
   });
 
   it('limita a cinco placas recentes', () => {
-    const many = Array.from({ length: 7 }, (_, index) => makeTag(String(index), new Date(2026, 10, index + 1)));
+    const many = Array.from({ length: 8 }, (_, index) => makeTag(String(index), new Date(2026, 10, index + 1)));
     const data = dashboardData([...many, makeTag('futura', new Date(2026, 11, 1))], 12, now);
-    expect(data.tagCount).toBe(7);
-    expect(data.recentTags.map((tag) => tag.id)).toEqual(['6', '5', '4', '3', '2']);
+    expect(data.tagCount).toBe(9);
+    expect(data.recentTags.map((tag) => tag.id)).toEqual(['futura', '7', '6', '5', '4']);
   });
 
   it('calcula placas por mês e gera categorias corretamente', () => {

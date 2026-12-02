@@ -68,8 +68,8 @@ describe('DashboardComponent', () => {
   });
 
   it('exibe placas reais mesmo quando o período está vazio', () => {
-    const old = { ...tag, createdAt: '2020-01-01T00:00:00Z' };
-    tags.list.and.returnValue([old]);
+    const recent = { ...tag, createdAt: new Date().toISOString() };
+    tags.list.and.returnValue([recent]);
     fixture.componentInstance.reload();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('1');

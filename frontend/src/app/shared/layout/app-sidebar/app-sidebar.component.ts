@@ -39,6 +39,11 @@ export class AppSidebarComponent {
       path: "/tags",
     },
     {
+      icon: `<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="8.5" cy="8" r="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M5 14.5c0-2 1.5-3 3.5-3s3.5 1 3.5 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="15.5" cy="8" r="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M12 14.5c0-2 1.5-3 3.5-3s3.5 1 3.5 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+      name: "Clientes",
+      path: "/clientes",
+    },
+    {
       icon: `<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3.75 7.5h16.5v11.25a1.5 1.5 0 0 1-1.5 1.5h-13.5a1.5 1.5 0 0 1-1.5-1.5V7.5Zm0 0V5.25a1.5 1.5 0 0 1 1.5-1.5h13.5a1.5 1.5 0 0 1 1.5 1.5V7.5M8 12h8m-8 3.5h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
       name: "Planos e assinatura",
       path: "/plans",
