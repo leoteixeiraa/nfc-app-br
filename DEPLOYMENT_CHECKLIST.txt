@@ -1,0 +1,188 @@
+╔══════════════════════════════════════════════════════════════════╗
+║          CHECKLIST FINAL - DEPLOY NOIVOS.APP                    ║
+║                      (Passo a Passo)                             ║
+╚══════════════════════════════════════════════════════════════════╝
+
+STATUS DO REPOSITÓRIO LOCAL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✅ NFC.APP descontinuado
+✅ Código removido (455 arquivos)
+✅ Noivos.APP preparado
+✅ index.html (Mayara & Fabrício) pronto
+✅ Documentação completa
+✅ Deploy script criado
+
+Branch: feature/site-fabricio-maiara
+Commits: 8 (incluindo deploy.sh)
+Master: Intacta ✓
+
+
+PASSO 1: DEPLOY NO SERVIDOR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⏳ AINDA NÃO FEITO - Execute no VS Code remoto:
+
+Opção 1 (Automático):
+   cd ~ && curl -s https://raw.githubusercontent.com/leoteixeiraa/nfc-app-br/feature/site-fabricio-maiara/deploy.sh | bash
+
+Opção 2 (Manual - passo a passo):
+   cd ~/nfcapp-production && docker compose down -v
+   cd ~ && mkdir -p noivos-app && cd noivos-app
+   git clone --branch feature/site-fabricio-maiara https://github.com/leoteixeiraa/nfc-app-br.git .
+   
+   # Criar .env com suas credenciais AWS:
+   cat > .env << 'EOF'
+APP_DOMAIN=noivos.app.br
+AWS_ACCESS_KEY_ID=SUA_CHAVE_AWS
+AWS_SECRET_ACCESS_KEY=SUA_CHAVE_SECRETA
+AWS_REGION=us-east-1
+HTTP_PORT=80
+HTTPS_PORT=443
+COMPOSE_PROJECT_NAME=noivos-app
+EOF
+
+   docker compose up -d
+   docker compose ps
+   curl http://localhost/
+
+
+PASSO 2: CONFIGURAR DNS (AWS Route 53)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⏳ AINDA NÃO FEITO - Execute FORA do servidor:
+
+1. Acesse: https://console.aws.amazon.com/route53/
+
+2. Crie/edite registros A na zona noivos.app.br:
+   
+   Nome: noivos.app.br
+   Tipo: A
+   Valor: 52.67.251.194
+   
+   ---
+   
+   Nome: *.noivos.app.br
+   Tipo: A
+   Valor: 52.67.251.194
+
+3. Aguarde propagação DNS (5-24 horas, geralmente 5-15 min)
+
+4. Teste propagação:
+   nslookup noivos.app.br 8.8.8.8
+   # Deve retornar: 52.67.251.194
+
+
+PASSO 3: INICIAR PRODUÇÃO (HTTPS + Let's Encrypt)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⏳ DEPOIS QUE DNS PROPAGAR - Execute no servidor:
+
+   cd ~/noivos-app
+   docker compose down
+   docker compose -f compose.yml -f compose.prod.yml up -d --build
+   docker compose logs -f caddy
+   
+   # Aguarde 30-60 segundos para o certificado ser emitido
+   # Deve aparecer nos logs: "Successfully received certificate"
+
+
+PASSO 4: VALIDAR HTTPS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⏳ DEPOIS DO CERTIFICADO - Execute no servidor:
+
+   # Teste HTTPS
+   curl https://noivos.app.br/
+   curl https://fabricioemaiara.noivos.app.br/
+   
+   # Verificar certificado (deve aparecer *.noivos.app.br)
+   openssl s_client -connect noivos.app.br:443 -servername noivos.app.br
+
+
+PASSO 5: VALIDAR NO NAVEGADOR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⏳ DEPOIS DE TUDO PRONTO:
+
+   Abra no navegador:
+   • https://noivos.app.br
+   • https://fabricioemaiara.noivos.app.br
+   
+   Verifique:
+   ✓ Carrega sem erros
+   ✓ HTTPS verde (cadeado)
+   ✓ Certificado válido
+   ✓ Certificado é wildcard (*.noivos.app.br)
+
+
+PASSO 6: ADICIONAR NOVOS CASAIS (FUTURO)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Para cada novo casal:
+
+   mkdir -p ~/noivos-app/frontend/{nome-casal}
+   # Copiar ou criar index.html específico
+   
+   Exemplo: João & Maria
+   mkdir -p ~/noivos-app/frontend/joao-maria
+   cp ~/noivos-app/frontend/fabricioemaiara/index.html ~/noivos-app/frontend/joao-maria/
+   # Editar conteúdo específico
+   
+   Caddy redireciona joao-maria.noivos.app.br automaticamente!
+
+
+TROUBLESHOOTING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+❌ Docker não inicia?
+   docker compose logs caddy | tail -50
+
+❌ Certificado não emitido?
+   • Verifique credenciais AWS em .env
+   • Confirme DNS apontando para 52.67.251.194
+   • Aguarde propagação DNS
+
+❌ Site não acessível?
+   curl -v https://noivos.app.br/
+   # Ver erro específico
+
+❌ Reiniciar Caddy?
+   docker compose down
+   docker compose -f compose.yml -f compose.prod.yml up -d
+
+
+ARQUIVOS IMPORTANTES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📖 Leitura obrigatória:
+   • DEPLOY_INSTRUCTIONS.md (detalhado)
+   • MIGRATION_COMPLETE.md (status)
+   • deploy.sh (este script)
+
+📝 Documentação:
+   • README.md
+   • infrastructure/README.md
+
+🔧 Configuração:
+   • .env.example
+   • compose.yml
+   • compose.prod.yml
+   • infrastructure/caddy/Caddyfile
+   • infrastructure/caddy/Caddyfile.prod
+
+
+RESUMO
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✅ Local: Pronto
+⏳ Servidor: Aguardando seu deploy
+⏳ DNS: Aguardando configuração Route 53
+⏳ HTTPS: Aguardando DNS + Let's Encrypt
+⏳ Navegador: Aguardando validação
+
+Próximo passo: Executar deploy.sh no terminal remoto!
+
+╔══════════════════════════════════════════════════════════════════╗
+║          Bem-vindo ao Noivos.APP! Boa sorte! 💍✨               ║
+╚══════════════════════════════════════════════════════════════════╝
