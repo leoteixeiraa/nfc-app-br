@@ -1,0 +1,10 @@
+# Dockerfile.static - Serve static files for Noivos.APP
+FROM busybox:latest
+
+WORKDIR /srv
+
+# Copy the static index.html
+COPY index.html /srv/index.html
+
+# Just keep the container running
+CMD ["httpd", "-f", "-v", "-p", "8080", "-h", "/srv"]

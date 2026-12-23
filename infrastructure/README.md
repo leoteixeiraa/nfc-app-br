@@ -1,27 +1,136 @@
-# Infraestrutura e operações
+# Infraestrutura Noivos.APP
 
 ## Topologia
 
-O Caddy é o único serviço com portas publicadas no host. Ele serve os arquivos compilados do Angular e encaminha `/api/*` ao backend. API e PostgreSQL permanecem na rede Docker privada do projeto.
+O Caddy é o único serviço com portas públicas no host. Ele serve os arquivos estáticos de sites de casamento (wedding gift registries) dos casais. Suporta múltiplos subdomínios, cada um com seu próprio `index.html`.
 
 ## Produção e HTTPS
 
-1. Configure `APP_DOMAIN=nfc.app.br` e um `CADDY_DNS_API_TOKEN` de escopo mínimo no `.env` da VPS.
-2. Aponte os registros DNS `A` e, se aplicável, `AAAA` de `nfc.app.br` e `*.nfc.app.br` para o endereço da VPS.
+1. Configure `APP_DOMAIN=noivos.app.br` e as credenciais AWS Route 53 no `.env` da VPS:
+   - `AWS_ACCESS_KEY_ID`
+   - `AWS_SECRET_ACCESS_KEY`
+   - `AWS_REGION` (padrão: us-east-1)
+
+2. Configure os registros DNS no Route 53:
+   - `A` record: `noivos.app.br` → 52.67.251.194
+   - `A` record: `*.noivos.app.br` → 52.67.251.194
+
 3. Libere TCP 80/443 e UDP 443 no firewall.
-4. Inicie com `docker compose -f compose.yml -f compose.prod.yml up -d --build`.
 
-O Caddyfile de produção usa o módulo DNS para Cloudflare. Certificados wildcard **não são obtidos automaticamente** apenas por apontar o DNS: exigem validação DNS-01 e um módulo/provedor DNS compatível com a zona. O token precisa permitir edição DNS e ser mantido como segredo fora do repositório. Para outro provedor, compile o Caddy com o módulo correspondente e ajuste o Caddyfile e as credenciais. O domínio raiz e o wildcard são configurados para receber HTTPS.
+4. Inicie com:
+   ```bash
+   docker compose -f compose.yml -f compose.prod.yml up -d --build
+   ```
 
-## Backup e restauração
+O Caddyfile de produção usa o módulo Route 53 para DNS-01. Certificados wildcard são emitidos automaticamente via Let's Encrypt com validação DNS.
 
-A partir da raiz do repositório, com o `.env` configurado e os serviços ativos:
+## Estrutura de Sites por Casal
 
-- `bash infrastructure/scripts/backup.sh` grava um dump PostgreSQL no formato custom em `backups/`, com data/hora UTC.
-- `bash infrastructure/scripts/restore.sh backups/arquivo.dump` solicita confirmação explícita e substitui objetos do banco conforme o dump.
+Cada casal tem um subdomínio e uma pasta:
 
-Os backups de produção devem ser copiados para fora da VPS, protegidos conforme a política de dados e testados periodicamente por uma restauração em ambiente separado. Os scripts não agendam nem criptografam backups.
+```
+frontend/
+├── index.html                 (global, pode ser substituído)
+├── fabricioemaiara/
+│   ├── index.html            (Mayara & Fabrício)
+│   └── assets/
+├── futurocasal/
+│   ├── index.html
+│   └── assets/
+└── ...
+```
 
-## Preparação de uma VPS Linux
+Caddy redireciona `fabricioemaiara.noivos.app.br/*` para a pasta correspondente.
 
-Instale Docker Engine e o plugin Docker Compose a partir dos repositórios oficiais para a distribuição. Clone o repositório, prepare `.env` com credenciais aleatórias e domínio, configure DNS e firewall e então inicie a configuração de produção descrita acima. Restrinja SSH, mantenha o sistema atualizado e monitore espaço em disco e backups. Não publique diretamente as portas do backend ou do PostgreSQL.
+## Configuração Caddy
+
+### Local (Caddyfile)
+
+Servidor simples na porta 80 para desenvolvimento. Redireciona rotas não-arquivo para index.html (SPA).
+
+### Produção (Caddyfile.prod)
+
+- Wildcard domain: `{$APP_DOMAIN}, *.{$APP_DOMAIN}`
+- HTTPS com Let's Encrypt
+- DNS-01 via Route 53 (exige credenciais AWS)
+- SPA routing automático
+
+## Backup e Dados
+
+Não há banco de dados obrigatório no Noivos.APP. Se no futuro for necessário:
+
+- PostgreSQL pode ser adicionado ao compose.yml
+- Backups: `bash infrastructure/scripts/backup.sh`
+- Restauração: `bash infrastructure/scripts/restore.sh backups/arquivo.dump`
+
+## Preparação de VPS
+
+1. Instale Docker Engine e Docker Compose (repositórios oficiais).
+2. Clone o repositório (branch main ou feature/site-fabricio-maiara).
+3. Configure `.env` com domínio e credenciais AWS.
+4. Libere SSH, HTTP, HTTPS no firewall.
+5. Mantenha o sistema atualizado.
+6. Monitore espaço em disco.
+
+## Logs e Operações
+
+```bash
+# Todos os serviços
+docker compose logs -f
+
+# Apenas Caddy
+docker compose logs -f caddy
+
+# Status
+docker compose ps
+
+# Parar (preserva dados)
+docker compose down
+
+# Parar e remover volumes
+docker compose down -v
+```
+
+## DNS e Certificados
+
+- Let's Encrypt renova certificados automaticamente (Caddy gerencia).
+- Route 53 requer credenciais IAM com permissão de edição DNS.
+- Propagação DNS pode levar até 24h.
+- Teste wildcard: `dig *.noivos.app.br @8.8.8.8`
+
+## Adicionar Novo Casal
+
+1. Crie pasta `frontend/novo-casal/`
+2. Crie `frontend/novo-casal/index.html` com conteúdo específico
+3. Configure DNS em Route 53 se usando novo subdomínio
+4. Caddy redireciona automaticamente
+
+Exemplo:
+```bash
+mkdir -p frontend/joao-maria
+cp frontend/fabricioemaiara/index.html frontend/joao-maria/
+# Editar conteúdo específico
+```
+
+## Segurança
+
+- Nenhuma porta privada exposta (apenas 80/443)
+- Caddy valida certificados automaticamente
+- SPA routing restringe acesso a arquivos específicos
+- Sem backend exposto
+
+## Troubleshooting
+
+**Certificado não emitido:**
+- Verifique credenciais AWS em `.env`
+- Confirme DNS apontando para o servidor
+- Veja logs: `docker compose logs caddy`
+
+**Site não acessível:**
+- Teste DNS: `nslookup fabricioemaiara.noivos.app.br`
+- Teste HTTP: `curl -v http://fabricioemaiara.noivos.app.br`
+- Verifique firewall: `sudo ufw status`
+
+**Cache antigo:**
+- Limpe navegador (Ctrl+Shift+Del)
+- Verifique headers Cache-Control em Caddyfile.prod
