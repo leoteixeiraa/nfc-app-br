@@ -17,7 +17,7 @@ noivos.app.br, www.noivos.app.br {
     file_server
 }
 
-fabricioemaiara.noivos.app.br {
+fabricioemaiara.noivos.app.br, fabricioemayara.noivos.app.br {
     encode zstd gzip
     root * /srv
     
