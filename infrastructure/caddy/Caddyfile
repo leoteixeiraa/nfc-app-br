@@ -1,19 +1,11 @@
 :80 {
     encode zstd gzip
 
-    handle /api/* {
-        reverse_proxy backend:8080
-    }
-
-    handle /t/* {
-        reverse_proxy backend:8080
-    }
-
-    handle {
-        root * /srv
-        @shell not path *.js *.css *.svg *.png *.jpg *.jpeg *.webp *.woff2 *.ico
-        header @shell Cache-Control "no-cache"
-        try_files {path} /index.html
-        file_server
-    }
+    root * /srv
+    
+    # SPA routing - redirect non-file requests to index.html
+    @notfile not path *.js *.css *.svg *.png *.jpg *.jpeg *.gif *.webp *.woff2 *.ico *.json
+    rewrite @notfile /index.html
+    
+    file_server
 }

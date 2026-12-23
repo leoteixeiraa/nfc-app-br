@@ -1,15 +1,14 @@
 services:
-  backend:
-    environment:
-      SESSION_COOKIE_SECURE: "true"
-      APP_PUBLIC_BASE_URL: https://${APP_DOMAIN:?Configure APP_DOMAIN no arquivo .env}
-
-  frontend:
+  caddy:
+    image: caddy:alpine
     build:
-      target: wildcard-runtime
+      context: ./infrastructure/caddy
+      dockerfile: Dockerfile.caddy
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?Configure APP_DOMAIN no arquivo .env}
-      CADDY_DNS_API_TOKEN: ${CADDY_DNS_API_TOKEN:?Configure CADDY_DNS_API_TOKEN para validação DNS-01}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?Configure AWS_ACCESS_KEY_ID para Route 53}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?Configure AWS_SECRET_ACCESS_KEY para Route 53}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
     ports:
       - "80:80"
       - "443:443"
@@ -18,6 +17,14 @@ services:
       - ./infrastructure/caddy/Caddyfile.prod:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+      - ./frontend:/srv
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/", "--insecure"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
 volumes:
   caddy_data:

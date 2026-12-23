@@ -1,0 +1,15 @@
+# Caddyfile for Noivos.APP
+# Serves static wedding sites by couple
+
+# Local development - redirect / to index.html
+:80 {
+    encode zstd gzip
+
+    root * /srv
+    
+    # Serve index.html for all routes (SPA routing)
+    @notfile not path *.js *.css *.svg *.png *.jpg *.jpeg *.webp *.woff2 *.ico
+    rewrite @notfile /index.html
+    
+    file_server
+}

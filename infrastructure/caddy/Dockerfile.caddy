@@ -1,0 +1,16 @@
+# Caddy with Route 53 DNS provider for Let's Encrypt wildcard certificates
+
+FROM caddy:latest as builder
+
+RUN caddy version
+
+RUN xcaddy build \
+    --with github.com/caddy-dns/route53
+
+FROM caddy:latest
+
+COPY --from=builder /usr/bin/caddy /usr/bin/caddy
+
+EXPOSE 80 443 443/udp
+
+CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
