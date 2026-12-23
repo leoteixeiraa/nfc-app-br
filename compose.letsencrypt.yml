@@ -1,0 +1,47 @@
+name: noivos-app
+services:
+  caddy:
+    image: caddy:2.9-alpine
+    container_name: noivos-caddy
+    restart: unless-stopped
+    
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+      - "2019:2019"
+    
+    volumes:
+      # Config
+      - ./infrastructure/caddy/Caddyfile.letsencrypt:/etc/caddy/Caddyfile:ro
+      
+      # Static files
+      - ./frontend:/srv:ro
+      
+      # Let's Encrypt certificates (persistent)
+      - caddy_data:/data/caddy
+      - caddy_config:/config/caddy
+    
+    environment:
+      - CADDY_ADMIN=0.0.0.0:2019
+      - ACME_AGREE=true
+    
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    
+    networks:
+      - noivos-network
+
+networks:
+  noivos-network:
+    driver: bridge
+
+volumes:
+  caddy_data:
+    driver: local
+  caddy_config:
+    driver: local
